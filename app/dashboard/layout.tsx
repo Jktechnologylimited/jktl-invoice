@@ -18,10 +18,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         const res  = await fetch("/api/auth/session", { cache: "no-store" });
         const data = await res.json();
 
-        if (!data.authenticated || !data.email) {
+        if (!data.authenticated) {
           if (attempts < 3) { setTimeout(check, 800); return; }
-          // Redirect to landing page with message instead of straight to sign-in
           window.location.href = "/?signin=1";
+          return;
+        }
+
+        // Cookie exists but email unreadable -- retry a few times
+        if (!data.email) {
+          if (attempts < 4) { setTimeout(check, 1000); return; }
+          // Still no email after retries -- send to sign in
+          const accountsUrl = process.env.NEXT_PUBLIC_ACCOUNTS_URL || "https://accounts.jktl.com.ng";
+          window.location.href = `${accountsUrl}/sign-out`;
           return;
         }
 
